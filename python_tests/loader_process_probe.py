@@ -44,10 +44,14 @@ def terminate(process):
         process.join(5)
 
 
-def process_probe(path, method, warm, buffer=False):
+def process_probe(path, method, warm, buffer=False, fastdct=False):
     context = mp.get_context(method)
-    loader = imgread.Loader([str(path)])
+    loader = imgread.Loader([str(path)], fastdct=fastdct)
     expected = imgread.load_numpy(path)
+    if fastdct:
+        accelerated = imgread.Loader(backend="turbojpeg", fastdct=True)(path)
+        assert (accelerated != expected).any(), "fixture must distinguish the two IDCTs"
+        expected = accelerated
     data = path.read_bytes() if buffer else None
     if warm:
         loader[0] if data is None else loader.decode(data)

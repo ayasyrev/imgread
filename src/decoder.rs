@@ -78,12 +78,12 @@ impl DecoderWorkspace {
         }
     }
 
-    pub(crate) fn new(cap: usize, _reuse_native: bool) -> Self {
+    pub(crate) fn new(cap: usize, _reuse_native: bool, _fastdct: bool) -> Self {
         Self {
             input: crate::input_buffer::ReusableInput::new(cap),
             native: NativeWorkspace {
                 #[cfg(feature = "turbojpeg")]
-                slot: crate::turbo_backend::NativeSlot::default(),
+                slot: crate::turbo_backend::NativeSlot::new(_fastdct),
                 #[cfg(feature = "turbojpeg")]
                 reuse: _reuse_native,
             },
@@ -328,7 +328,7 @@ pub(crate) fn decode_numpy_path(
     simple: bool,
     limits: DecodeLimits,
 ) -> Result<DecodeOutput<NumpyImage>, ImgReadError> {
-    DecoderWorkspace::new(0, false).decode_path_into(path, backend, bgr, simple, limits)
+    DecoderWorkspace::new(0, false, false).decode_path_into(path, backend, bgr, simple, limits)
 }
 
 pub fn decode_path(
@@ -338,7 +338,7 @@ pub fn decode_path(
     simple: bool,
     limits: DecodeLimits,
 ) -> Result<DecodeOutput, ImgReadError> {
-    DecoderWorkspace::new(0, false).decode_path(path, backend, bgr, simple, limits)
+    DecoderWorkspace::new(0, false, false).decode_path(path, backend, bgr, simple, limits)
 }
 
 // The unpublished Rust API keeps its convenience entry points, all safe by default.
