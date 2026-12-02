@@ -159,10 +159,18 @@ impl Decompressor {
 #[derive(Default)]
 pub(crate) struct NativeSlot {
     decoder: Option<Decompressor>,
+    fastdct: bool,
     #[cfg(any(test, feature = "loader-diagnostics"))]
     pub(crate) creations: usize,
 }
 impl NativeSlot {
+    pub(crate) fn new(fastdct: bool) -> Self {
+        Self {
+            fastdct,
+            ..Self::default()
+        }
+    }
+
     #[cfg(test)]
     pub(crate) fn decode(
         &mut self,
@@ -188,7 +196,11 @@ impl NativeSlot {
             self.decoder = None;
         }
         if self.decoder.is_none() {
-            self.decoder = Some(Decompressor::new()?);
+            let mut decoder = Decompressor::new()?;
+            if self.fastdct {
+                decoder.set(raw::TJPARAM_TJPARAM_FASTDCT, 1)?;
+            }
+            self.decoder = Some(decoder);
             #[cfg(any(test, feature = "loader-diagnostics"))]
             {
                 self.creations += 1;

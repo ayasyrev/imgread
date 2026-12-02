@@ -72,6 +72,15 @@ array. Input buffers are never retained. Mutable buffers and memoryviews, includ
 read-only views, are copied in C order; immutable `bytes` require no input copy.
 `max_buffer_bytes` caps retained file-read storage only, not the accepted image size.
 
+The `fastdct` option was added after imgread 0.3.0.
+Use `imgread.Loader(fastdct=True)` to select the fast integer inverse DCT for
+DCT-based JPEGs. This option requires a TurboJPEG-enabled build with
+`backend="auto"` or `backend="turbojpeg"`. It can change RGB values. On a mixed-size
+JPEGli Q90 cache, PSNR against the original pixels decreased by 0.70 dB.
+The loss depends on the encoding quality and can be larger for high-quality JPEGs.
+Chroma upsampling, predictive lossless JPEGs (which have no IDCT), and images
+decoded by the fallback backend keep their usual behavior.
+
 A Loader can be pickled and passed to DataLoader workers: each process initializes
 its own decoder lazily. Keep one Loader per worker; overlapping or reentrant calls
 on the same instance raise `RuntimeError`. Buffer data belongs to the caller and
@@ -266,7 +275,7 @@ This software is based in part on the work of the Independent JPEG Group.
 ```text
 Loader(
     paths=None, *, color="rgb", dtype="uint8", backend="auto",
-    limits="safe", max_buffer_bytes=1048576,
+    limits="safe", max_buffer_bytes=1048576, fastdct=False,
 )
 ```
 
@@ -296,7 +305,7 @@ including NumPy integers and negative indices. Out-of-range integers, even huge
 ones, raise `IndexError`. Python bool, slices and collections of indices raise
 `TypeError`. Settings cannot be changed after construction.
 
-Loader returns the same pixels, exceptions and fallback warnings as `load_numpy`
+With the default `fastdct=False`, Loader returns the same pixels, exceptions and fallback warnings as `load_numpy`
 with the same build, backend and settings. Each array owns separate writable memory
 and remains valid after later calls, failures or Loader deletion. No output cache,
 batch API or internal prefetch is added.

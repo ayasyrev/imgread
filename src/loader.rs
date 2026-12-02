@@ -57,6 +57,7 @@ struct ProcessWorkspace {
 pub(crate) struct Loader {
     paths: Option<Vec<PathBuf>>,
     backend: DecodeBackend,
+    fastdct: bool,
     bgr: bool,
     limits: DecodeLimits,
     cap: usize,
@@ -88,7 +89,7 @@ impl Loader {
             *state = None;
             *state = Some(ProcessWorkspace {
                 pid,
-                decoder: DecoderWorkspace::new(self.cap, true),
+                decoder: DecoderWorkspace::new(self.cap, true, self.fastdct),
             });
         }
         Ok(state)
@@ -134,7 +135,7 @@ impl Loader {
 #[pymethods]
 impl Loader {
     #[new]
-    #[pyo3(signature = (paths=None, *, color="rgb", dtype="uint8", backend="auto", limits="safe", max_buffer_bytes=BufferCap(1048576)), text_signature = "(paths=None, *, color='rgb', dtype='uint8', backend='auto', limits='safe', max_buffer_bytes=1048576)")]
+    #[pyo3(signature = (paths=None, *, color="rgb", dtype="uint8", backend="auto", limits="safe", max_buffer_bytes=BufferCap(1048576), fastdct=false), text_signature = "(paths=None, *, color='rgb', dtype='uint8', backend='auto', limits='safe', max_buffer_bytes=1048576, fastdct=False)")]
     #[allow(clippy::too_many_arguments)]
     fn new(
         py: Python<'_>,
@@ -144,9 +145,15 @@ impl Loader {
         backend: &str,
         limits: &str,
         max_buffer_bytes: BufferCap,
+        fastdct: bool,
     ) -> PyResult<Self> {
         let bgr = validate_args(color, dtype).map_err(|e| e.to_pyerr())?;
         let backend = DecodeBackend::parse(backend).map_err(|e| e.to_pyerr())?;
+        if fastdct && (backend == DecodeBackend::Image || !cfg!(feature = "turbojpeg")) {
+            return Err(PyValueError::new_err(
+                "fastdct=True requires backend='auto' or 'turbojpeg' in a TurboJPEG-enabled build",
+            ));
+        }
         let limits = DecodeLimits::parse(limits).map_err(|e| e.to_pyerr())?;
         let paths = paths
             .map(|paths| {
@@ -174,6 +181,7 @@ impl Loader {
             backend,
             bgr,
             limits,
+            fastdct,
             cap: max_buffer_bytes.0,
             busy: AtomicBool::new(false),
             workspace: Mutex::new(None),
@@ -243,12 +251,12 @@ impl Loader {
         } else {
             "unlimited"
         };
-        Ok(
-            (rebuild, (paths, color, "uint8", backend, limits, self.cap))
-                .into_pyobject(py)?
-                .into_any()
-                .unbind(),
-        )
+        let args = if self.fastdct {
+            (paths, color, "uint8", backend, limits, self.cap, true).into_pyobject(py)?
+        } else {
+            (paths, color, "uint8", backend, limits, self.cap).into_pyobject(py)?
+        };
+        Ok((rebuild, args).into_pyobject(py)?.into_any().unbind())
     }
 
     #[cfg(feature = "loader-diagnostics")]

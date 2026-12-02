@@ -25,11 +25,11 @@ def paths(tmp_path):
 
 def test_signature_and_exports():
     signature = inspect.signature(imgread.Loader)
-    assert str(signature) == "(paths=None, *, color='rgb', dtype='uint8', backend='auto', limits='safe', max_buffer_bytes=1048576)"
+    assert str(signature) == "(paths=None, *, color='rgb', dtype='uint8', backend='auto', limits='safe', max_buffer_bytes=1048576, fastdct=False)"
     assert "Loader" in imgread.__all__
     assert imgread.Loader.__module__ == "imgread"
     loader = imgread.Loader()
-    for name in ("color", "dtype", "backend", "limits", "paths", "max_buffer_bytes"):
+    for name in ("color", "dtype", "backend", "limits", "paths", "max_buffer_bytes", "fastdct"):
         with pytest.raises(AttributeError):
             setattr(loader, name, None)
     assert not hasattr(loader, "__dict__")
