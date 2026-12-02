@@ -72,6 +72,7 @@ array. Input buffers are never retained. Mutable buffers and memoryviews, includ
 read-only views, are copied in C order; immutable `bytes` require no input copy.
 `max_buffer_bytes` caps retained file-read storage only, not the accepted image size.
 
+The `fastdct` option was added after imgread 0.3.0.
 Use `imgread.Loader(fastdct=True)` to select the fast integer inverse DCT for
 DCT-based JPEGs. This option requires a TurboJPEG-enabled build with
 `backend="auto"` or `backend="turbojpeg"`. It can change RGB values. On a mixed-size
