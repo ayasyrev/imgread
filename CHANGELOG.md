@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 — 2026-12-09
 
 - Add `imgread.Loader(fastdct=True)` to opt into TurboJPEG's fast integer inverse
   DCT. The default Loader preserves 0.3.0 decoding.
